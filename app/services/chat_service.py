@@ -1,0 +1,43 @@
+from app.config.database import db
+from app.schemas.chats_schema import ChatCreate, ChatResponse, ChatsResponse
+from bson import ObjectId
+from app.utils.ai import translate_text
+from datetime import datetime, timezone
+
+# -------------------------
+# Create chat message
+# -------------------------
+async def create_chat(chat_data: ChatCreate) -> ChatResponse:
+    chat_dict = chat_data.model_dump()
+
+    # Translate message (optional/automatic)
+    translated = translate_text(chat_data.message)
+    chat_dict["message"] = translated.model_dump()
+
+    # Add metadata
+    chat_dict["timestamp"] = datetime.now(timezone.utc)
+
+    # Insert into DB
+    result = await db.chats.insert_one(chat_dict)
+    chat_dict["id"] = str(result.inserted_id)
+
+    return ChatResponse(**chat_dict)
+
+
+# -------------------------
+# Get chats between two users
+# -------------------------
+async def get_chats(sender_id: str, receiver_id: str) -> ChatsResponse:
+    cursor = db.chats.find({
+        "$or": [
+            {"sender_id": sender_id, "receiver_id": receiver_id},
+            {"sender_id": receiver_id, "receiver_id": sender_id}
+        ]
+    }).sort("timestamp", 1)
+
+    chats = []
+    async for chat in cursor:
+        chat["id"] = str(chat.pop("_id"))
+        chats.append(ChatResponse(**chat))
+
+    return ChatsResponse(messages=chats)

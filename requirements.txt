@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+python-jose
+passlib
+bcrypt
+motor
+email-validator
+dnspython

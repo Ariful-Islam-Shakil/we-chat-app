@@ -1,0 +1,14 @@
+from fastapi import APIRouter, Depends
+from app.services import chat_service
+from app.schemas.chats_schema import ChatCreate, ChatResponse, GetChat
+from app.deps.auth import get_current_user
+
+router = APIRouter(prefix="/chats", tags=["Chats"], dependencies=[Depends(get_current_user)])
+
+@router.post("/")
+async def create_chat(chat: ChatCreate):
+    return await chat_service.create_chat(chat)
+
+@router.get("/{sender_id}/{receiver_id}")
+async def get_chats(sender_id: str, receiver_id: str):
+    return await chat_service.get_chats(sender_id, receiver_id)
