@@ -25,7 +25,8 @@ class Translated(BaseModel):
     
 def translate_text(text: str) -> Translated:
     response = client.models.generate_content(
-        model="gemini-3-flash-preview",
+        # model="gemini-3-flash-preview",
+        model="gemini-2.5-flash",
         contents=f"You are a translation expert. Translate the following text into Bangla, English, Arabic, Chinese, Hindi, Spanish, French, German, Italian, Portuguese, Russian, Japanese, Korean, and Urdu.\nText : {text}\n",
         config=types.GenerateContentConfig(
             response_mime_type= "application/json",

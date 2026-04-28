@@ -1,7 +1,12 @@
 from bson import ObjectId
 from fastapi import HTTPException, status
 from app.config.database import db
-from app.schemas.group_chat_schema import GroupChatCreate, AddMember
+from app.schemas.group_chat_schema import (
+    GroupChatCreate, AddMember, GroupResponse, 
+    GroupMessageCreate, GroupMessageResponse, GroupMessagesResponse
+)
+from app.utils.ai import translate_text
+from datetime import datetime, timezone
 
 # -------------------------
 # Create group
@@ -63,3 +68,70 @@ async def add_member(add_member_data: AddMember):
     )
 
     return {"message": "Member added successfully"}
+
+
+# -------------------------
+# Get group details
+# -------------------------
+async def get_group_details(group_id: str) -> GroupResponse:
+    group = await db.groups.find_one({"_id": ObjectId(group_id)})
+    if not group:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
+    
+    group["id"] = str(group.pop("_id"))
+    return GroupResponse(**group)
+
+
+# -------------------------
+# Get all groups of a user
+# -------------------------
+async def get_user_groups(user_id: str) -> list[GroupResponse]:
+    cursor = db.groups.find({"members.user_id": user_id})
+    groups = []
+    async for group in cursor:
+        group["id"] = str(group.pop("_id"))
+        groups.append(GroupResponse(**group))
+    return groups
+
+
+# -------------------------
+# Send group message
+# -------------------------
+async def send_group_message(message_data: GroupMessageCreate) -> GroupMessageResponse:
+    # Check group exists
+    group = await db.groups.find_one({"_id": ObjectId(message_data.group_id)})
+    if not group:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
+    
+    # Check sender is in group
+    is_member = any(m["user_id"] == message_data.sender_id for m in group["members"])
+    if not is_member:
+         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User not in group")
+
+    # Translate
+    translated = translate_text(message_data.message)
+    
+    message_dict = {
+        "group_id": message_data.group_id,
+        "sender_id": message_data.sender_id,
+        "message": translated.model_dump(),
+        "timestamp": datetime.now(timezone.utc),
+        "status": "sent"
+    }
+    
+    result = await db.group_messages.insert_one(message_dict)
+    message_dict["id"] = str(result.inserted_id)
+    
+    return GroupMessageResponse(**message_dict)
+
+
+# -------------------------
+# Get group messages
+# -------------------------
+async def get_group_messages(group_id: str) -> GroupMessagesResponse:
+    cursor = db.group_messages.find({"group_id": group_id}).sort("timestamp", 1)
+    messages = []
+    async for msg in cursor:
+        msg["id"] = str(msg.pop("_id"))
+        messages.append(GroupMessageResponse(**msg))
+    return GroupMessagesResponse(messages=messages)

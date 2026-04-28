@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
-from ..services import user_service
+from ..services import user_service, group_chat_service
 from ..schemas.user_schema import UserCreate, UserUpdate, UserLogin, LoginResponse, UserResponse
+from ..schemas.group_chat_schema import GroupResponse
 from ..deps.auth import get_current_user
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -27,3 +28,7 @@ async def add_friend_route(user_id: str, friend_id: str, current_user: UserRespo
 @router.get("/{user_id}/friends")
 async def get_friends_route(user_id: str, current_user: UserResponse = Depends(get_current_user)):
     return await user_service.get_friends(user_id)
+
+@router.get("/{user_id}/groups", response_model=list[GroupResponse])
+async def get_user_groups_route(user_id: str, current_user: UserResponse = Depends(get_current_user)):
+    return await group_chat_service.get_user_groups(user_id)

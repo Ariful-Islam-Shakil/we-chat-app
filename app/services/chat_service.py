@@ -3,11 +3,22 @@ from app.schemas.chats_schema import ChatCreate, ChatResponse, ChatsResponse
 from bson import ObjectId
 from app.utils.ai import translate_text
 from datetime import datetime, timezone
+from fastapi import HTTPException, status
 
 # -------------------------
 # Create chat message
 # -------------------------
 async def create_chat(chat_data: ChatCreate) -> ChatResponse:
+    # Check if sender exists
+    sender = await db.users.find_one({"_id": ObjectId(chat_data.sender_id), "is_deleted": False})
+    if not sender:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sender not found")
+
+    # Check if receiver exists
+    receiver = await db.users.find_one({"_id": ObjectId(chat_data.receiver_id), "is_deleted": False})
+    if not receiver:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receiver not found")
+
     chat_dict = chat_data.model_dump()
 
     # Translate message (optional/automatic)
@@ -16,6 +27,7 @@ async def create_chat(chat_data: ChatCreate) -> ChatResponse:
 
     # Add metadata
     chat_dict["timestamp"] = datetime.now(timezone.utc)
+    chat_dict["status"] = "sent"
 
     # Insert into DB
     result = await db.chats.insert_one(chat_dict)
