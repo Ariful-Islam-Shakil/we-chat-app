@@ -90,10 +90,16 @@ async def login_user(email: str, password: str) -> dict:
 # Add friend
 # -------------------------
 async def add_friend(user_id: str, friend_id: str):
+    if user_id == friend_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot add self as friend")
+
     user = await db.users.find_one({"_id": ObjectId(user_id), "is_deleted": False})
-    friend = await db.users.find_one({"_id": ObjectId(friend_id), "is_deleted": False})
-    if not user or not friend:
+    if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    friend = await db.users.find_one({"_id": ObjectId(friend_id), "is_deleted": False})
+    if not friend:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Friend user not found")
 
     await db.users.update_one({"_id": ObjectId(user_id)}, {"$addToSet": {"friends": friend_id}})
     await db.users.update_one({"_id": ObjectId(friend_id)}, {"$addToSet": {"friends": user_id}})
