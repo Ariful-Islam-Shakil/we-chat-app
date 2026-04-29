@@ -26,7 +26,7 @@ async def create_chat(chat_data: ChatCreate) -> ChatResponse:
     chat_dict["message"] = translated.model_dump()
 
     # Add metadata
-    chat_dict["timestamp"] = datetime.now(timezone.utc)
+    chat_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
     chat_dict["status"] = "sent"
 
     # Insert into DB
@@ -50,6 +50,13 @@ async def get_chats(sender_id: str, receiver_id: str) -> ChatsResponse:
     chats = []
     async for chat in cursor:
         chat["id"] = str(chat.pop("_id"))
+        # Ensure timestamp exists, fallback to ObjectId generation time if missing
+        if "timestamp" not in chat:
+            chat["timestamp"] = ObjectId(chat["id"]).generation_time
+        
+        if isinstance(chat["timestamp"], datetime):
+            chat["timestamp"] = chat["timestamp"].isoformat()
+            
         chats.append(ChatResponse(**chat))
 
     return ChatsResponse(messages=chats)

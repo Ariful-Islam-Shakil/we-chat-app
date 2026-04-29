@@ -32,7 +32,7 @@ class GroupMessageResponse(BaseModel):
     id: str
     sender_id: str
     message: Translated
-    timestamp: datetime
+    timestamp: str
     status: str = "sent"
 
 class GroupMessagesResponse(BaseModel):

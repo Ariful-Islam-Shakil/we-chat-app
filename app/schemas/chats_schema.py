@@ -18,7 +18,7 @@ class ChatResponse(BaseModel):
     sender_id: str
     receiver_id: str
     message: Translated
-    timestamp: datetime
+    timestamp: str
     status: str = "sent"
 
     model_config = {

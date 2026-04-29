@@ -115,7 +115,7 @@ async def send_group_message(message_data: GroupMessageCreate) -> GroupMessageRe
         "group_id": message_data.group_id,
         "sender_id": message_data.sender_id,
         "message": translated.model_dump(),
-        "timestamp": datetime.now(timezone.utc),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
         "status": "sent"
     }
     
@@ -133,5 +133,12 @@ async def get_group_messages(group_id: str) -> GroupMessagesResponse:
     messages = []
     async for msg in cursor:
         msg["id"] = str(msg.pop("_id"))
+        # Ensure timestamp exists, fallback to ObjectId generation time if missing
+        if "timestamp" not in msg:
+            msg["timestamp"] = ObjectId(msg["id"]).generation_time
+        
+        if isinstance(msg["timestamp"], datetime):
+            msg["timestamp"] = msg["timestamp"].isoformat()
+            
         messages.append(GroupMessageResponse(**msg))
     return GroupMessagesResponse(messages=messages)
