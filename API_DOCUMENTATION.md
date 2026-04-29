@@ -129,6 +129,23 @@ MyChat uses JWT (JSON Web Tokens) for authentication.
     ]
     ```
 
+### Search Users
+- **URL:** `/users/search`
+- **Method:** `GET`
+- **Description:** Searches for users by name or email. Excludes the current user. Requires authentication.
+- **Input:** `q` (query parameter, keyword)
+- **Output Format (JSON):**
+    ```json
+    [
+      {
+        "id": "string",
+        "name": "string",
+        "email": "string",
+        "image": "string or null"
+      }
+    ]
+    ```
+
 ---
 
 ## 2. Direct Messaging (`/chats`)
@@ -191,6 +208,28 @@ MyChat uses JWT (JSON Web Tokens) for authentication.
         }
       ]
     }
+    ```
+
+### Get User Conversations
+- **URL:** `/chats/{user_id}`
+- **Method:** `GET`
+- **Description:** Retrieves a list of recent chat summaries for a given user, including the last message and other user details. Requires authentication.
+- **Input:** `user_id` (path parameter)
+- **Output Format (JSON):**
+    ```json
+    [
+      {
+        "user": {
+          "id": "string",
+          "name": "string",
+          "image": "string or null"
+        },
+        "last_message": {
+          "text": "string",
+          "timestamp": "ISO8601 string"
+        }
+      }
+    ]
     ```
 
 ---

@@ -43,3 +43,9 @@ class UserLogin(BaseModel):
 class LoginResponse(BaseModel):
     user: UserResponse
     access_token: str
+
+class UserSearchResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    image: Optional[str] = None

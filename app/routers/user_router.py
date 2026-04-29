@@ -1,10 +1,15 @@
 from fastapi import APIRouter, Depends
 from ..services import user_service, group_chat_service
-from ..schemas.user_schema import UserCreate, UserUpdate, UserLogin, LoginResponse, UserResponse
+from ..schemas.user_schema import UserCreate, UserUpdate, UserLogin, LoginResponse, UserResponse, UserSearchResponse
 from ..schemas.group_chat_schema import GroupResponse
 from ..deps.auth import get_current_user
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+
+@router.get("/search", response_model=list[UserSearchResponse])
+async def search_users(q: str, current_user: UserResponse = Depends(get_current_user)):
+    return await user_service.search_users(q, current_user.id)
 
 
 @router.post("/")

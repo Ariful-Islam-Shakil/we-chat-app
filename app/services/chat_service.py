@@ -60,3 +60,60 @@ async def get_chats(sender_id: str, receiver_id: str) -> ChatsResponse:
         chats.append(ChatResponse(**chat))
 
     return ChatsResponse(messages=chats)
+
+
+# -------------------------
+# Get user's conversation list
+# -------------------------
+async def get_user_conversations(user_id: str) -> list:
+    pipeline = [
+        {
+            "$match": {
+                "$or": [
+                    {"sender_id": user_id},
+                    {"receiver_id": user_id}
+                ]
+            }
+        },
+        {
+            "$sort": {"timestamp": -1}
+        },
+        {
+            "$group": {
+                "_id": {
+                    "$cond": [
+                        {"$eq": ["$sender_id", user_id]},
+                        "$receiver_id",
+                        "$sender_id"
+                    ]
+                },
+                "last_message": {"$first": "$$ROOT"}
+            }
+        }
+    ]
+
+    cursor = db.chats.aggregate(pipeline)
+    summaries = []
+
+    async for doc in cursor:
+        other_user_id = doc["_id"]
+        last_msg_doc = doc["last_message"]
+
+        # Fetch other user details
+        other_user = await db.users.find_one({"_id": ObjectId(other_user_id)})
+        if not other_user:
+            continue
+
+        summaries.append({
+            "user": {
+                "id": str(other_user["_id"]),
+                "name": other_user.get("name", "Unknown"),
+                "image": other_user.get("image")
+            },
+            "last_message": {
+                "text": last_msg_doc["message"]["en"], # Assuming 'en' exists based on Translated schema
+                "timestamp": last_msg_doc.get("timestamp")
+            }
+        })
+
+    return summaries

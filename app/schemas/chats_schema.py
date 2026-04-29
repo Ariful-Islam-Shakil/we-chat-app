@@ -27,3 +27,16 @@ class ChatResponse(BaseModel):
 
 class ChatsResponse(BaseModel):
     messages: List[ChatResponse]
+
+class UserSummary(BaseModel):
+    id: str
+    name: str
+    image: str | None = None
+
+class MessageSummary(BaseModel):
+    text: str
+    timestamp: str
+
+class ChatSummary(BaseModel):
+    user: UserSummary
+    last_message: MessageSummary

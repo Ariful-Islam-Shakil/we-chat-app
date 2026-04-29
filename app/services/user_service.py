@@ -120,3 +120,31 @@ async def get_friends(user_id: str) -> list[UserResponse]:
 
     friends_cursor = db.users.find({"_id": {"$in": friend_ids}, "is_deleted": False})
     return [format_user(f) async for f in friends_cursor]
+
+# -------------------------
+# Search users
+# -------------------------
+async def search_users(query: str, current_user_id: str) -> list[dict]:
+    search_filter = {
+        "$and": [
+            {"_id": {"$ne": ObjectId(current_user_id)}},
+            {"is_deleted": False},
+            {
+                "$or": [
+                    {"name": {"$regex": query, "$options": "i"}},
+                    {"email": {"$regex": query, "$options": "i"}}
+                ]
+            }
+        ]
+    }
+    
+    cursor = db.users.find(search_filter)
+    users = []
+    async for user in cursor:
+        users.append({
+            "id": str(user["_id"]),
+            "name": user.get("name"),
+            "email": user.get("email"),
+            "image": user.get("image")
+        })
+    return users
